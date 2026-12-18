@@ -39,10 +39,6 @@
 #include "modules/modules_enabled.gen.h"
 #include "scene/main/scene_tree.h"
 
-#ifdef MODULE_ENET_ENABLED
-#include "modules/enet/enet_multiplayer_peer.h"
-#endif
-
 #ifdef MODULE_DISCORD_RPC_ENABLED
 #include "modules/discord_rpc/discord_rpc.h"
 #endif
@@ -308,18 +304,15 @@ Error EasyMultiplayer::quick_host(const String &p_lobby_name, int p_max_players,
 			ERR_FAIL_V_MSG(ERR_UNAVAILABLE, "EasyMultiplayer: EOSGMultiplayerPeer class not found. Install epic-online-services-godot or use TRANSPORT_ENET.");
 		}
 	} else {
-#ifdef MODULE_ENET_ENABLED
-		Ref<ENetMultiplayerPeer> enet;
-		enet.instantiate();
-		Error err = enet->create_server(p_port, max_players);
+		ERR_FAIL_COND_V_MSG(!ClassDB::class_exists("ENetMultiplayerPeer"), ERR_UNAVAILABLE, "EasyMultiplayer: ENetMultiplayerPeer is not available in this build.");
+		Variant inst = ClassDB::instantiate("ENetMultiplayerPeer");
+		peer = inst;
+		ERR_FAIL_COND_V_MSG(peer.is_null(), ERR_CANT_CREATE, "EasyMultiplayer: Failed to instantiate ENetMultiplayerPeer.");
+		Error err = static_cast<Error>(int(peer->call("create_server", p_port, max_players)));
 		if (err != OK) {
 			return err;
 		}
-		peer = enet;
 		_sync_eos_host();
-#else
-		ERR_FAIL_V_MSG(ERR_UNAVAILABLE, "EasyMultiplayer: ENet module is not enabled in this build.");
-#endif
 	}
 
 	_bind_api_signals(api);
@@ -373,7 +366,7 @@ Error EasyMultiplayer::quick_join(const String &p_address_or_code, int p_port, T
 		_sync_eos_join(room_code);
 		peer->call("create_client", room_code);
 	} else {
-#ifdef MODULE_ENET_ENABLED
+		ERR_FAIL_COND_V_MSG(!ClassDB::class_exists("ENetMultiplayerPeer"), ERR_UNAVAILABLE, "EasyMultiplayer: ENetMultiplayerPeer is not available in this build.");
 		String host = target;
 		int port = p_port;
 		int colon = target.rfind(":");
@@ -384,18 +377,15 @@ Error EasyMultiplayer::quick_join(const String &p_address_or_code, int p_port, T
 				port = parsed_port;
 			}
 		}
-		Ref<ENetMultiplayerPeer> enet;
-		enet.instantiate();
-		Error err = enet->create_client(host, port);
+		Variant inst = ClassDB::instantiate("ENetMultiplayerPeer");
+		peer = inst;
+		ERR_FAIL_COND_V_MSG(peer.is_null(), ERR_CANT_CREATE, "EasyMultiplayer: Failed to instantiate ENetMultiplayerPeer.");
+		Error err = static_cast<Error>(int(peer->call("create_client", host, port)));
 		if (err != OK) {
 			emit_signal(SNAME("connection_failed"), "ENet create_client failed with error " + itos(err));
 			return err;
 		}
-		peer = enet;
 		room_code = host + ":" + itos(port);
-#else
-		ERR_FAIL_V_MSG(ERR_UNAVAILABLE, "EasyMultiplayer: ENet module is not enabled in this build.");
-#endif
 	}
 
 	_bind_api_signals(api);
