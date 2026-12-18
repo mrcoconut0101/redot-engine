@@ -34,6 +34,8 @@
 
 #ifdef TOOLS_ENABLED
 
+#include "core/input/shortcut.h"
+#include "core/io/config_file.h"
 #include "editor/docks/editor_dock.h"
 
 class Button;

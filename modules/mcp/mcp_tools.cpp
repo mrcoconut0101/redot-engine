@@ -56,6 +56,7 @@
 #include "mcp_http_server.h"
 #include "mcp_server.h"
 #include "scene/gui/control.h"
+#include "core/io/image.h"
 #include "scene/main/viewport.h"
 #include "scene/resources/packed_scene.h"
 

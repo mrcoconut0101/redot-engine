@@ -49,6 +49,7 @@
 #include "scene/gui/tab_container.h"
 #include "scene/gui/text_edit.h"
 #include "servers/display/display_server.h"
+#include "servers/text/text_server.h"
 
 #ifdef MODULE_MCP_ENABLED
 #include "modules/mcp/mcp_http_server.h"
@@ -434,7 +435,7 @@ void CyberSuiteDock::_on_apply_cyber_theme() {
 		return;
 	}
 	es->set_setting("interface/theme/preset", "Cyber Neon");
-	es->save();
+	EditorSettings::save();
 	_set_feedback("Applied 'Cyber Neon' editor theme preset.");
 }
 

@@ -111,6 +111,7 @@ jobs:
             d3d12=${{ steps.d3d12-sdk.outputs.D3D12_ENABLED }}
 
       - name: Save build cache
+        if: always()
         uses: ./.github/actions/godot-cache-save
         with:
           cache-name: cyber-vr-windows-editor
@@ -205,6 +206,7 @@ jobs:
             d3d12=${{ steps.d3d12-sdk.outputs.D3D12_ENABLED }}
 
       - name: Save build cache
+        if: always()
         uses: ./.github/actions/godot-cache-save
         with:
           cache-name: cyber-vr-windows-template
