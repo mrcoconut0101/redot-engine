@@ -268,6 +268,7 @@ struct InterfaceThemePreset {
 static const InterfaceThemePreset INTERFACE_THEME_PRESETS[] = {
 	{ "Black (OLED)", Color(0.45, 0.75, 1.0), Color(0, 0, 0), 0.0f, true },
 	{ "Breeze Dark", Color(0.26, 0.76, 1.00), Color(0.24, 0.26, 0.28), NAN, false },
+	{ "Cyber Neon", Color(0.00, 0.88, 1.00), Color(0.05, 0.07, 0.12), 0.28f, true },
 	{ "Godot", Color(0.44, 0.73, 0.98), Color(0.21, 0.24, 0.29), NAN, false },
 	{ "Godot 2", Color(0.53, 0.67, 0.89), Color(0.24, 0.23, 0.27), NAN, false },
 	{ "Gray", Color(0.44, 0.73, 0.98), Color(0.24, 0.24, 0.24), NAN, false },

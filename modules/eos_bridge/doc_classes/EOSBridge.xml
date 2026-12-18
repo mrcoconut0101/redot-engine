@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EOSBridge" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Unified Epic Online Services (EOS) and Epic Games Store integration singleton.
+	</brief_description>
+	<description>
+		Provides a single Redot API for Epic Games Store launch argument parsing, authentication, lobbies, room codes, achievements, stats, and presence. Automatically detects the [code]IEOS[/code] GDExtension singleton (such as [code]epic-online-services-godot[/code]), a configured native EOS SDK DLL, or falls back to a local development mock backend when [code]eos/dev_mock_mode[/code] is enabled.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="create_lobby">
+			<return type="Dictionary" />
+			<param index="0" name="max_players" type="int" default="8" />
+			<param index="1" name="bucket_id" type="String" default="&quot;default&quot;" />
+			<param index="2" name="attributes" type="Dictionary" default="{}" />
+			<description>
+				Creates a multiplayer lobby and returns its metadata including [code]lobby_id[/code] and [code]join_code[/code].
+			</description>
+		</method>
+		<method name="get_backend_mode" qualifiers="const">
+			<return type="int" enum="EOSBridge.BackendMode" />
+			<description>
+				Returns the active backend mode enum value.
+			</description>
+		</method>
+		<method name="get_backend_mode_name" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns a human-readable name for the active EOS backend.
+			</description>
+		</method>
+		<method name="get_config_summary" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns sanitized configuration status including missing required EOS keys and whether the project is ready for Epic Games Store builds.
+			</description>
+		</method>
+		<method name="get_current_lobby" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the currently joined lobby dictionary, or an empty dictionary if not in a lobby.
+			</description>
+		</method>
+		<method name="get_egs_launch_args" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns parsed Epic Games Store command-line launch arguments.
+			</description>
+		</method>
+		<method name="get_local_display_name" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the authenticated player's display name.
+			</description>
+		</method>
+		<method name="get_local_user_id" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the authenticated player's unique user ID.
+			</description>
+		</method>
+		<method name="get_stats" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns a copy of recorded player stats.
+			</description>
+		</method>
+		<method name="get_unlocked_achievements" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns all unlocked achievement IDs.
+			</description>
+		</method>
+		<method name="initialize">
+			<return type="int" enum="Error" />
+			<description>
+				Detects the best available EOS backend and initializes the bridge.
+			</description>
+		</method>
+		<method name="is_initialized" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the bridge has been initialized.
+			</description>
+		</method>
+		<method name="is_launched_from_egs" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if Epic Games Store launch arguments were detected on the command line.
+			</description>
+		</method>
+		<method name="is_logged_in" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if a user session is active.
+			</description>
+		</method>
+		<method name="join_lobby">
+			<return type="int" enum="Error" />
+			<param index="0" name="lobby_id" type="String" />
+			<description>
+				Joins an EOS lobby by its lobby ID.
+			</description>
+		</method>
+		<method name="join_lobby_by_code">
+			<return type="int" enum="Error" />
+			<param index="0" name="join_code" type="String" />
+			<description>
+				Joins an EOS lobby using a short room join code.
+			</description>
+		</method>
+		<method name="leave_lobby">
+			<return type="void" />
+			<description>
+				Leaves the current lobby.
+			</description>
+		</method>
+		<method name="login_auto">
+			<return type="int" enum="Error" />
+			<description>
+				Authenticates automatically using Epic Games Store exchange arguments when present, or falls back to device/mock login.
+			</description>
+		</method>
+		<method name="login_device_id">
+			<return type="int" enum="Error" />
+			<param index="0" name="display_name" type="String" />
+			<description>
+				Logs in with a local device identity and the given display name.
+			</description>
+		</method>
+		<method name="logout">
+			<return type="void" />
+			<description>
+				Leaves any active lobby and clears the local login session.
+			</description>
+		</method>
+		<method name="search_lobbies">
+			<return type="Array" />
+			<param index="0" name="bucket_id" type="String" default="&quot;default&quot;" />
+			<param index="1" name="max_results" type="int" default="20" />
+			<description>
+				Searches active lobbies matching [param bucket_id].
+			</description>
+		</method>
+		<method name="set_lobby_attribute">
+			<return type="int" enum="Error" />
+			<param index="0" name="key" type="String" />
+			<param index="1" name="value" type="Variant" />
+			<description>
+				Sets a custom key/value attribute on the current lobby.
+			</description>
+		</method>
+		<method name="set_presence">
+			<return type="int" enum="Error" />
+			<param index="0" name="status_text" type="String" />
+			<description>
+				Updates the player's EOS rich presence status string.
+			</description>
+		</method>
+		<method name="set_stat">
+			<return type="int" enum="Error" />
+			<param index="0" name="stat_name" type="String" />
+			<param index="1" name="value" type="int" />
+			<description>
+				Records an integer gameplay stat value.
+			</description>
+		</method>
+		<method name="shutdown">
+			<return type="void" />
+			<description>
+				Shuts down the EOS bridge and releases any dynamically loaded library handle.
+			</description>
+		</method>
+		<method name="tick">
+			<return type="void" />
+			<description>
+				Ticks the underlying EOS backend when using the [code]EOSG[/code] GDExtension.
+			</description>
+		</method>
+		<method name="unlock_achievement">
+			<return type="int" enum="Error" />
+			<param index="0" name="achievement_id" type="String" />
+			<description>
+				Unlocks an achievement by ID and emits [signal achievement_unlocked].
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="achievement_unlocked">
+			<param index="0" name="achievement_id" type="String" />
+			<description>
+				Emitted when an achievement is unlocked for the first time.
+			</description>
+		</signal>
+		<signal name="initialized">
+			<param index="0" name="backend_mode" type="int" />
+			<description>
+				Emitted when [method initialize] completes.
+			</description>
+		</signal>
+		<signal name="lobbies_found">
+			<param index="0" name="lobbies" type="Array" />
+			<description>
+				Emitted when [method search_lobbies] completes.
+			</description>
+		</signal>
+		<signal name="lobby_created">
+			<param index="0" name="lobby_id" type="String" />
+			<param index="1" name="join_code" type="String" />
+			<description>
+				Emitted when a lobby is created.
+			</description>
+		</signal>
+		<signal name="lobby_joined">
+			<param index="0" name="lobby_id" type="String" />
+			<description>
+				Emitted when a lobby is joined.
+			</description>
+		</signal>
+		<signal name="lobby_left">
+			<description>
+				Emitted when leaving the active lobby.
+			</description>
+		</signal>
+		<signal name="logged_in">
+			<param index="0" name="user_id" type="String" />
+			<param index="1" name="display_name" type="String" />
+			<description>
+				Emitted on successful login.
+			</description>
+		</signal>
+		<signal name="logged_out">
+			<description>
+				Emitted on logout.
+			</description>
+		</signal>
+		<signal name="login_failed">
+			<param index="0" name="error" type="String" />
+			<description>
+				Emitted when login fails.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="BACKEND_NONE" value="0" enum="BackendMode">
+			No EOS backend is initialized.
+		</constant>
+		<constant name="BACKEND_MOCK" value="1" enum="BackendMode">
+			Local development mock backend.
+		</constant>
+		<constant name="BACKEND_EOSG_GDEXTENSION" value="2" enum="BackendMode">
+			Delegates to the [code]IEOS[/code] GDExtension singleton.
+		</constant>
+		<constant name="BACKEND_NATIVE_DLL" value="3" enum="BackendMode">
+			Native EOS SDK dynamic library loaded from [code]eos/sdk_library_path[/code].
+		</constant>
+	</constants>
+</class>

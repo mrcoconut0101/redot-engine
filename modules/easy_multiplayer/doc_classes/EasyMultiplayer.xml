@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EasyMultiplayer" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		High-level one-call multiplayer session manager for VR and PC crossplay.
+	</brief_description>
+	<description>
+		Wraps Redot's [MultiplayerAPI] to provide one-line hosting and joining over ENet, EOS P2P (via [code]EOSGMultiplayerPeer[/code]), or any custom [MultiplayerPeer]. Includes room code generation, VR/PC player profile tracking, and automatic synchronization with [EOSBridge] lobbies and [DiscordRPC] party invites.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_active_transport" qualifiers="const">
+			<return type="int" enum="EasyMultiplayer.TransportMode" />
+			<description>
+				Returns the transport mode used by the active session.
+			</description>
+		</method>
+		<method name="get_all_peers_info" qualifiers="const">
+			<return type="Array" />
+			<description>
+				Returns an array of registered player profile dictionaries for all connected peers.
+			</description>
+		</method>
+		<method name="get_lobby_name" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the current lobby display name.
+			</description>
+		</method>
+		<method name="get_local_player_profile" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the local player's profile dictionary (display name, VR flag, platform, and extra metadata).
+			</description>
+		</method>
+		<method name="get_max_players" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the maximum player capacity of the current session.
+			</description>
+		</method>
+		<method name="get_peer_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the total number of players in the active session including the local peer.
+			</description>
+		</method>
+		<method name="get_peer_profile" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="peer_id" type="int" />
+			<description>
+				Returns the stored profile dictionary for the specified peer ID.
+			</description>
+		</method>
+		<method name="get_room_code" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the active room code or joined host address.
+			</description>
+		</method>
+		<method name="is_host" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the local instance is hosting the session.
+			</description>
+		</method>
+		<method name="is_online" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when connected to an active multiplayer session.
+			</description>
+		</method>
+		<method name="quick_disconnect">
+			<return type="void" />
+			<description>
+				Closes the active peer, clears registered player profiles, and notifies linked EOS/Discord services.
+			</description>
+		</method>
+		<method name="quick_host">
+			<return type="int" enum="Error" />
+			<param index="0" name="lobby_name" type="String" default="&quot;Cyber Arena&quot;" />
+			<param index="1" name="max_players" type="int" default="8" />
+			<param index="2" name="port" type="int" default="7777" />
+			<param index="3" name="transport" type="int" enum="EasyMultiplayer.TransportMode" default="0" />
+			<description>
+				Creates and starts a multiplayer host session in a single call.
+			</description>
+		</method>
+		<method name="quick_join">
+			<return type="int" enum="Error" />
+			<param index="0" name="address_or_code" type="String" />
+			<param index="1" name="port" type="int" default="7777" />
+			<param index="2" name="transport" type="int" enum="EasyMultiplayer.TransportMode" default="0" />
+			<description>
+				Joins an existing session by IP/hostname (optional [code]host:port[/code]) or room code.
+			</description>
+		</method>
+		<method name="register_peer_profile">
+			<return type="void" />
+			<param index="0" name="peer_id" type="int" />
+			<param index="1" name="profile" type="Dictionary" />
+			<description>
+				Stores or updates the profile dictionary for a remote peer and emits [signal player_profile_updated].
+			</description>
+		</method>
+		<method name="set_custom_peer">
+			<return type="void" />
+			<param index="0" name="peer" type="MultiplayerPeer" />
+			<description>
+				Assigns a custom [MultiplayerPeer] instance to be used with [constant TRANSPORT_CUSTOM] or [constant TRANSPORT_AUTO].
+			</description>
+		</method>
+		<method name="set_local_player_profile">
+			<return type="void" />
+			<param index="0" name="display_name" type="String" />
+			<param index="1" name="is_vr" type="bool" />
+			<param index="2" name="extra" type="Dictionary" default="{}" />
+			<description>
+				Updates the local player's display name, VR mode flag, and optional metadata dictionary.
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="connection_failed">
+			<param index="0" name="reason" type="String" />
+			<description>
+				Emitted when joining a multiplayer host fails.
+			</description>
+		</signal>
+		<signal name="player_joined">
+			<param index="0" name="peer_id" type="int" />
+			<param index="1" name="profile" type="Dictionary" />
+			<description>
+				Emitted when a remote peer connects.
+			</description>
+		</signal>
+		<signal name="player_left">
+			<param index="0" name="peer_id" type="int" />
+			<description>
+				Emitted when a remote peer disconnects.
+			</description>
+		</signal>
+		<signal name="player_profile_updated">
+			<param index="0" name="peer_id" type="int" />
+			<param index="1" name="profile" type="Dictionary" />
+			<description>
+				Emitted when a player's profile is registered or updated.
+			</description>
+		</signal>
+		<signal name="session_ended">
+			<description>
+				Emitted when the multiplayer session closes.
+			</description>
+		</signal>
+		<signal name="session_started">
+			<param index="0" name="is_host" type="bool" />
+			<param index="1" name="room_code" type="String" />
+			<description>
+				Emitted when hosting or joining succeeds.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="TRANSPORT_AUTO" value="0" enum="TransportMode">
+			Selects a custom peer if set, otherwise EOS P2P when available, or ENet.
+		</constant>
+		<constant name="TRANSPORT_ENET" value="1" enum="TransportMode">
+			Uses Redot's built-in [ENetMultiplayerPeer].
+		</constant>
+		<constant name="TRANSPORT_EOS_P2P" value="2" enum="TransportMode">
+			Instantiates [code]EOSGMultiplayerPeer[/code] for Epic Online Services P2P relay.
+		</constant>
+		<constant name="TRANSPORT_CUSTOM" value="3" enum="TransportMode">
+			Uses the peer assigned via [method set_custom_peer].
+		</constant>
+	</constants>
+</class>

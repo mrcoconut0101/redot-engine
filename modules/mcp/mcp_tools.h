@@ -98,6 +98,7 @@ public:
 	ToolResult tool_code_intel(const Dictionary &p_args);
 	ToolResult tool_project_config(const Dictionary &p_args);
 	ToolResult tool_game_control(const Dictionary &p_args);
+	ToolResult tool_editor_action(const Dictionary &p_args);
 	/// @}
 
 private:

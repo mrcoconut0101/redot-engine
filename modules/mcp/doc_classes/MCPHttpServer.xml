@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="MCPHttpServer" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Non-blocking localhost HTTP MCP server for live editor and runtime AI workflows.
+	</brief_description>
+	<description>
+		Exposes Redot's built-in [MCPProtocol] and tool suite over a lightweight HTTP/1.1 endpoint (default [code]http://127.0.0.1:6570/mcp[/code]) so AI assistants can inspect and manipulate the running editor without blocking the main loop or requiring headless mode.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_client_config_json" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns a ready-to-paste JSON MCP client configuration snippet pointing at this server.
+			</description>
+		</method>
+		<method name="get_port" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the configured TCP listening port.
+			</description>
+		</method>
+		<method name="get_recent_logs" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns up to the last 50 handled MCP request log lines.
+			</description>
+		</method>
+		<method name="get_requests_handled" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the total number of JSON-RPC requests processed since startup.
+			</description>
+		</method>
+		<method name="is_listening" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while actively listening for HTTP connections.
+			</description>
+		</method>
+		<method name="poll">
+			<return type="void" />
+			<description>
+				Accepts incoming localhost connections and dispatches complete HTTP MCP requests without blocking.
+			</description>
+		</method>
+		<method name="start">
+			<return type="int" enum="Error" />
+			<param index="0" name="port" type="int" default="6570" />
+			<param index="1" name="bind_host" type="String" default="&quot;127.0.0.1&quot;" />
+			<description>
+				Starts the HTTP MCP server on [param bind_host]:[param port].
+			</description>
+		</method>
+		<method name="stop">
+			<return type="void" />
+			<description>
+				Stops listening and closes any pending client sockets.
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="request_handled">
+			<param index="0" name="method" type="String" />
+			<param index="1" name="summary" type="String" />
+			<description>
+				Emitted whenever an HTTP MCP request is processed.
+			</description>
+		</signal>
+		<signal name="server_started">
+			<param index="0" name="port" type="int" />
+			<description>
+				Emitted when the HTTP server starts listening.
+			</description>
+		</signal>
+		<signal name="server_stopped">
+			<description>
+				Emitted when the HTTP server stops.
+			</description>
+		</signal>
+	</signals>
+</class>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="DiscordRPC" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../doc/class.xsd">
+	<brief_description>
+		Zero-dependency native Discord Rich Presence IPC client.
+	</brief_description>
+	<description>
+		Communicates directly with a locally running Discord desktop client via Windows named pipes or Unix domain sockets using the Discord IPC binary framing protocol. Supports rich presence details, state, images, timestamps, multiplayer party invites, and up to two interactive buttons.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="clear_presence">
+			<return type="int" enum="Error" />
+			<description>
+				Clears the currently displayed Discord Rich Presence activity.
+			</description>
+		</method>
+		<method name="get_application_id" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the active Discord application ID.
+			</description>
+		</method>
+		<method name="get_current_user" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the user dictionary reported by Discord in the [code]READY[/code] event.
+			</description>
+		</method>
+		<method name="get_presence_snapshot" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns a snapshot dictionary describing the current presence fields and connection status.
+			</description>
+		</method>
+		<method name="initialize">
+			<return type="int" enum="Error" />
+			<param index="0" name="application_id" type="String" default="&quot;&quot;" />
+			<description>
+				Connects to the local Discord IPC endpoint and sends a handshake. Falls back to the [code]discord_rpc/application_id[/code] project setting if empty.
+			</description>
+		</method>
+		<method name="is_connected" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] after the Discord client completes the IPC handshake.
+			</description>
+		</method>
+		<method name="poll">
+			<return type="void" />
+			<description>
+				Performs a non-blocking read on the IPC socket and dispatches any pending Discord events.
+			</description>
+		</method>
+		<method name="set_buttons">
+			<return type="void" />
+			<param index="0" name="buttons" type="Array" />
+			<description>
+				Sets up to two clickable profile buttons as dictionaries containing [code]label[/code] and [code]url[/code].
+			</description>
+		</method>
+		<method name="set_large_image">
+			<return type="void" />
+			<param index="0" name="key" type="String" />
+			<param index="1" name="text" type="String" default="&quot;&quot;" />
+			<description>
+				Sets the large art asset key and optional hover tooltip text.
+			</description>
+		</method>
+		<method name="set_party">
+			<return type="void" />
+			<param index="0" name="party_id" type="String" />
+			<param index="1" name="current_size" type="int" />
+			<param index="2" name="max_size" type="int" />
+			<param index="3" name="join_secret" type="String" default="&quot;&quot;" />
+			<description>
+				Configures multiplayer party size and optional Discord join invite secret.
+			</description>
+		</method>
+		<method name="set_small_image">
+			<return type="void" />
+			<param index="0" name="key" type="String" />
+			<param index="1" name="text" type="String" default="&quot;&quot;" />
+			<description>
+				Sets the small art asset key and optional hover tooltip text.
+			</description>
+		</method>
+		<method name="set_timestamps">
+			<return type="void" />
+			<param index="0" name="start_unix" type="int" />
+			<param index="1" name="end_unix" type="int" default="0" />
+			<description>
+				Sets elapsed or countdown Unix timestamps for the activity.
+			</description>
+		</method>
+		<method name="shutdown">
+			<return type="void" />
+			<description>
+				Closes the active Discord IPC connection.
+			</description>
+		</method>
+		<method name="update_presence">
+			<return type="int" enum="Error" />
+			<description>
+				Sends the current presence fields to Discord as a [code]SET_ACTIVITY[/code] command.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="details" type="String" setter="set_details" getter="get_details" default="&quot;&quot;">
+			Primary activity description shown beneath the game title.
+		</member>
+		<member name="state" type="String" setter="set_state" getter="get_state" default="&quot;&quot;">
+			Secondary status line shown beneath [member details].
+		</member>
+	</members>
+	<signals>
+		<signal name="activity_updated">
+			<description>
+				Emitted when Discord acknowledges a [code]SET_ACTIVITY[/code] request.
+			</description>
+		</signal>
+		<signal name="connected">
+			<param index="0" name="user_info" type="Dictionary" />
+			<description>
+				Emitted when the Discord client replies with [code]READY[/code].
+			</description>
+		</signal>
+		<signal name="disconnected">
+			<param index="0" name="code" type="int" />
+			<param index="1" name="message" type="String" />
+			<description>
+				Emitted when the Discord IPC connection closes.
+			</description>
+		</signal>
+		<signal name="join_requested">
+			<param index="0" name="join_secret" type="String" />
+			<description>
+				Emitted when a player clicks a Discord join invite for this game.
+			</description>
+		</signal>
+	</signals>
+</class>

@@ -39,6 +39,7 @@
 #include "register_types.h"
 
 #include "mcp_bridge.h"
+#include "mcp_http_server.h"
 #include "mcp_protocol.h"
 #include "mcp_server.h"
 
@@ -46,6 +47,7 @@
 #include "core/object/class_db.h"
 
 static MCPServer *mcp_server_singleton = nullptr;
+static MCPHttpServer *mcp_http_server_singleton = nullptr;
 static MCPBridge *mcp_bridge_singleton = nullptr;
 
 void initialize_mcp_module(ModuleInitializationLevel p_level) {
@@ -55,11 +57,16 @@ void initialize_mcp_module(ModuleInitializationLevel p_level) {
 
 	GDREGISTER_CLASS(MCPProtocol);
 	GDREGISTER_CLASS(MCPServer);
+	GDREGISTER_CLASS(MCPHttpServer);
 	GDREGISTER_CLASS(MCPBridge);
 
 	mcp_server_singleton = memnew(MCPServer);
 	Engine::get_singleton()->add_singleton(
 			Engine::Singleton("MCPServer", MCPServer::get_singleton()));
+
+	mcp_http_server_singleton = memnew(MCPHttpServer);
+	Engine::get_singleton()->add_singleton(
+			Engine::Singleton("MCPHttpServer", MCPHttpServer::get_singleton()));
 
 	mcp_bridge_singleton = memnew(MCPBridge);
 	Engine::get_singleton()->add_singleton(
@@ -75,6 +82,13 @@ void uninitialize_mcp_module(ModuleInitializationLevel p_level) {
 		Engine::get_singleton()->remove_singleton("MCPBridge");
 		memdelete(mcp_bridge_singleton);
 		mcp_bridge_singleton = nullptr;
+	}
+
+	if (mcp_http_server_singleton) {
+		mcp_http_server_singleton->stop();
+		Engine::get_singleton()->remove_singleton("MCPHttpServer");
+		memdelete(mcp_http_server_singleton);
+		mcp_http_server_singleton = nullptr;
 	}
 
 	if (mcp_server_singleton) {

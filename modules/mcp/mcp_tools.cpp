@@ -38,7 +38,9 @@
 
 #include "mcp_tools.h"
 
+#include "core/config/engine.h"
 #include "core/config/project_settings.h"
+#include "core/crypto/crypto_core.h"
 #include "core/input/input_event.h"
 #include "core/input/input_map.h"
 #include "core/io/dir_access.h"
@@ -51,10 +53,31 @@
 #include "core/os/keyboard.h"
 #include "core/version.h"
 #include "mcp_bridge.h"
+#include "mcp_http_server.h"
 #include "mcp_server.h"
+#include "scene/gui/control.h"
+#include "scene/main/viewport.h"
 #include "scene/resources/packed_scene.h"
 
 #include "modules/modules_enabled.gen.h"
+
+#ifdef MODULE_DISCORD_RPC_ENABLED
+#include "modules/discord_rpc/discord_rpc.h"
+#endif
+
+#ifdef MODULE_EOS_BRIDGE_ENABLED
+#include "modules/eos_bridge/eos_bridge.h"
+#endif
+
+#ifdef MODULE_EASY_MULTIPLAYER_ENABLED
+#include "modules/easy_multiplayer/easy_multiplayer.h"
+#endif
+
+#ifdef TOOLS_ENABLED
+#include "editor/editor_data.h"
+#include "editor/editor_interface.h"
+#include "editor/file_system/editor_file_system.h"
+#endif
 
 #ifdef MODULE_GDSCRIPT_ENABLED
 #include "modules/gdscript/gdscript_parser.h"
@@ -368,9 +391,9 @@ Array MCPTools::get_tool_definitions() {
 	// game_control
 	{
 		Dictionary props;
-		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'capture', 'click', 'type', 'trigger_action', 'inspect_live', 'wait'");
+		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'capture', 'click', 'type', 'trigger_action', 'inspect_live', 'set_property', 'call_method', 'get_perf_metrics', 'wait'");
 		props["scale"] = MCPSchemaBuilder::make_object_property("Scale for screenshot (0.1 to 1.0)");
-		props["node_path"] = MCPSchemaBuilder::make_string_property("Node path for click/inspect");
+		props["node_path"] = MCPSchemaBuilder::make_string_property("Node path for click/inspect/set_property/call_method");
 		props["text"] = MCPSchemaBuilder::make_string_property("Text for 'type'");
 		props["action_name"] = MCPSchemaBuilder::make_string_property("Action name for 'trigger_action' (e.g. ui_cancel)");
 		props["x"] = MCPSchemaBuilder::make_object_property("X coord for click");
@@ -378,13 +401,35 @@ Array MCPTools::get_tool_definitions() {
 		props["seconds"] = MCPSchemaBuilder::make_number_property("Duration for 'wait', or how long 'trigger_action' holds the action (default 0.1)");
 		props["recursive"] = MCPSchemaBuilder::make_boolean_property("Recursive tree dump (for inspect_live)");
 		props["depth"] = MCPSchemaBuilder::make_object_property("Max depth for recursive dump");
+		props["property"] = MCPSchemaBuilder::make_string_property("Property name for 'set_property'");
+		props["value"] = MCPSchemaBuilder::make_object_property("Property value for 'set_property'");
+		props["method"] = MCPSchemaBuilder::make_string_property("Method name for 'call_method'");
+		props["method_args"] = MCPSchemaBuilder::make_array_property("Arguments array for 'call_method'", MCPSchemaBuilder::make_object_property("Argument value"));
 
 		Array required;
 		required.push_back("action");
 
 		Dictionary tool;
 		tool["name"] = "game_control";
-		tool["description"] = "Interact with the running game process (screenshots, input, live tree)";
+		tool["description"] = "Interact with the running game process (screenshots, input, live tree, property mutation, method calls, perf/XR metrics)";
+		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
+		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
+		tools.push_back(tool);
+	}
+
+	// editor_action
+	{
+		Dictionary props;
+		props["action"] = MCPSchemaBuilder::make_string_property("Action: 'get_status', 'get_open_scene_tree', 'get_selection', 'save_current_scene', 'rescan_filesystem', 'play_main_scene', 'stop_playing', 'capture_editor_viewport'");
+		props["depth"] = MCPSchemaBuilder::make_object_property("Max tree depth for 'get_open_scene_tree' (default 6)");
+		props["scale"] = MCPSchemaBuilder::make_number_property("Scale factor for 'capture_editor_viewport' (default 0.5)");
+
+		Array required;
+		required.push_back("action");
+
+		Dictionary tool;
+		tool["name"] = "editor_action";
+		tool["description"] = "Inspect and control the live Redot editor (scene tree, selection, play/stop, save, viewport capture, and Cyber Suite module status).";
 		tool["inputSchema"] = MCPSchemaBuilder::make_object_schema(props, required);
 		tool["annotations"] = MCPSchemaBuilder::make_tool_annotations(false, true, false, true);
 		tools.push_back(tool);
@@ -412,6 +457,9 @@ MCPTools::ToolResult MCPTools::execute_tool(const String &p_name, const Dictiona
 	}
 	if (p_name == "game_control") {
 		return tool_game_control(p_arguments);
+	}
+	if (p_name == "editor_action") {
+		return tool_editor_action(p_arguments);
 	}
 
 	ToolResult result;
@@ -1184,5 +1232,160 @@ MCPTools::ToolResult MCPTools::tool_game_control(const Dictionary &p_args) {
 	} else {
 		result.add_text(JSON::stringify(resp, "  "));
 	}
+	return result;
+}
+
+static Dictionary _dump_editor_node(Node *p_node, int p_depth, int p_max_depth) {
+	Dictionary info;
+	if (!p_node) {
+		return info;
+	}
+	info["name"] = String(p_node->get_name());
+	info["type"] = p_node->get_class();
+	if (p_depth < p_max_depth) {
+		Array children;
+		int count = p_node->get_child_count();
+		for (int i = 0; i < count; i++) {
+			children.push_back(_dump_editor_node(p_node->get_child(i), p_depth + 1, p_max_depth));
+		}
+		if (!children.is_empty()) {
+			info["children"] = children;
+		}
+	}
+	return info;
+}
+
+MCPTools::ToolResult MCPTools::tool_editor_action(const Dictionary &p_args) {
+	ToolResult result;
+	String action = p_args.get("action", "");
+
+	if (action == "get_status") {
+		Dictionary status;
+		status["editor_active"] = Engine::get_singleton()->is_editor_hint();
+		if (MCPHttpServer::get_singleton()) {
+			status["mcp_http_listening"] = MCPHttpServer::get_singleton()->is_listening();
+			status["mcp_http_port"] = MCPHttpServer::get_singleton()->get_port();
+			status["mcp_http_requests"] = MCPHttpServer::get_singleton()->get_requests_handled();
+		}
+#ifdef MODULE_EOS_BRIDGE_ENABLED
+		if (EOSBridge::get_singleton()) {
+			status["eos_backend"] = EOSBridge::get_singleton()->get_backend_mode_name();
+			status["eos_logged_in"] = EOSBridge::get_singleton()->is_logged_in();
+		}
+#endif
+#ifdef MODULE_DISCORD_RPC_ENABLED
+		if (DiscordRPC::get_singleton()) {
+			status["discord_connected"] = DiscordRPC::get_singleton()->is_connected();
+		}
+#endif
+#ifdef MODULE_EASY_MULTIPLAYER_ENABLED
+		if (EasyMultiplayer::get_singleton()) {
+			status["multiplayer_online"] = EasyMultiplayer::get_singleton()->is_online();
+			status["multiplayer_peers"] = EasyMultiplayer::get_singleton()->get_peer_count();
+			status["multiplayer_room_code"] = EasyMultiplayer::get_singleton()->get_room_code();
+		}
+#endif
+#ifdef TOOLS_ENABLED
+		EditorInterface *ei = EditorInterface::get_singleton();
+		if (ei) {
+			Node *root = ei->get_edited_scene_root();
+			status["open_scene_path"] = root ? root->get_scene_file_path() : String();
+			status["open_scene_root"] = root ? String(root->get_name()) : String();
+			status["open_scene_root_type"] = root ? root->get_class() : String();
+			status["is_playing_scene"] = ei->is_playing_scene();
+		}
+#endif
+		result.add_text(JSON::stringify(status, "  "));
+		return result;
+	}
+
+#ifdef TOOLS_ENABLED
+	EditorInterface *ei = EditorInterface::get_singleton();
+	if (!ei) {
+		result.set_error("EditorInterface is not available (is Redot running in editor mode?).");
+		return result;
+	}
+
+	if (action == "get_open_scene_tree") {
+		Node *root = ei->get_edited_scene_root();
+		if (!root) {
+			result.set_error("No scene is currently open in the editor.");
+			return result;
+		}
+		int max_depth = p_args.get("depth", 6);
+		result.add_text(JSON::stringify(_dump_editor_node(root, 0, max_depth), "  "));
+	} else if (action == "get_selection") {
+		EditorSelection *sel = ei->get_selection();
+		Array items;
+		if (sel) {
+			TypedArray<Node> nodes = sel->get_selected_nodes();
+			for (int i = 0; i < nodes.size(); i++) {
+				Node *n = Object::cast_to<Node>(nodes[i]);
+				if (n) {
+					Dictionary d;
+					d["name"] = String(n->get_name());
+					d["type"] = n->get_class();
+					d["path"] = String(n->get_path());
+					items.push_back(d);
+				}
+			}
+		}
+		Dictionary resp;
+		resp["selected"] = items;
+		result.add_text(JSON::stringify(resp, "  "));
+	} else if (action == "save_current_scene") {
+		Error err = ei->save_scene();
+		if (err != OK) {
+			result.set_error("Failed to save scene (error " + itos(err) + ").");
+		} else {
+			result.add_text("Current scene saved.");
+		}
+	} else if (action == "rescan_filesystem") {
+		EditorFileSystem *efs = ei->get_resource_file_system();
+		if (!efs) {
+			result.set_error("EditorFileSystem is unavailable.");
+		} else {
+			efs->scan();
+			result.add_text("Filesystem rescan triggered.");
+		}
+	} else if (action == "play_main_scene") {
+		ei->play_main_scene();
+		result.add_text("Playing main scene.");
+	} else if (action == "stop_playing") {
+		ei->stop_playing_scene();
+		result.add_text("Stopped playing scene.");
+	} else if (action == "capture_editor_viewport") {
+		Control *base = ei->get_base_control();
+		Viewport *vp = base ? base->get_viewport() : nullptr;
+		if (!vp) {
+			result.set_error("Editor viewport is unavailable.");
+			return result;
+		}
+		Ref<Texture2D> tex = vp->get_texture();
+		Ref<Image> img = tex.is_valid() ? tex->get_image() : Ref<Image>();
+		if (img.is_null()) {
+			result.set_error("Editor viewport returned no image.");
+			return result;
+		}
+		double scale = p_args.get("scale", 0.5);
+		if (scale > 0.05 && scale < 1.0) {
+			img->resize(MAX(1, static_cast<int>(img->get_width() * scale)), MAX(1, static_cast<int>(img->get_height() * scale)));
+		}
+		PackedByteArray png = img->save_png_to_buffer();
+		if (png.is_empty()) {
+			result.set_error("Failed to encode editor screenshot as PNG.");
+			return result;
+		}
+		Dictionary content;
+		content["type"] = "image";
+		content["data"] = CryptoCore::b64_encode_str(png.ptr(), png.size());
+		content["mimeType"] = "image/png";
+		result.content.push_back(content);
+	} else {
+		result.set_error("Unknown editor_action: " + action);
+	}
+#else
+	result.set_error("editor_action '" + action + "' requires an editor build (TOOLS_ENABLED).");
+#endif
 	return result;
 }

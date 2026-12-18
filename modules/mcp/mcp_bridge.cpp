@@ -38,6 +38,7 @@
 
 #include "mcp_bridge.h"
 
+#include "core/config/engine.h"
 #include "core/crypto/crypto_core.h"
 #include "core/input/input.h"
 #include "core/input/input_enums.h"
@@ -45,6 +46,8 @@
 #include "core/io/json.h"
 #include "core/os/keyboard.h"
 #include "core/os/os.h"
+#include "main/performance.h"
+#include "modules/modules_enabled.gen.h"
 #include "scene/2d/node_2d.h"
 #include "scene/gui/control.h"
 #include "scene/main/canvas_item.h"
@@ -53,7 +56,29 @@
 #include "scene/main/viewport.h"
 #include "scene/main/window.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/xr/xr_interface.h"
+#include "servers/xr/xr_server.h"
 #include <functional>
+
+#ifdef MODULE_EASY_MULTIPLAYER_ENABLED
+#include "modules/easy_multiplayer/easy_multiplayer.h"
+#endif
+
+static Variant _bridge_json_to_variant(const Variant &p_json) {
+	if (p_json.get_type() == Variant::DICTIONARY) {
+		Dictionary d = p_json;
+		if (d.has("x") && d.has("y")) {
+			if (d.has("z")) {
+				return Vector3(d["x"], d["y"], d["z"]);
+			}
+			return Vector2(d["x"], d["y"]);
+		}
+		if (d.has("r") && d.has("g") && d.has("b")) {
+			return Color(d["r"], d["g"], d["b"], d.get("a", 1.0));
+		}
+	}
+	return p_json;
+}
 
 MCPBridge *MCPBridge::singleton = nullptr;
 
@@ -580,6 +605,78 @@ Dictionary MCPBridge::_process_command(const Dictionary &p_cmd) {
 			_trigger_action_event(action_name, MAX(hold_sec, 0.0));
 			resp["status"] = "triggered_action";
 		}
+	} else if (action == "set_property") {
+		SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());
+		String node_path = args.get("node_path", "");
+		String prop = args.get("property", "");
+		if (!st || !st->get_root()) {
+			resp["error"] = "No active SceneTree root found";
+		} else if (node_path.is_empty() || prop.is_empty()) {
+			resp["error"] = "Missing node_path or property";
+		} else {
+			Node *node = st->get_root()->get_node_or_null(node_path);
+			if (!node) {
+				resp["error"] = "Node not found: " + node_path;
+			} else {
+				Variant val = _bridge_json_to_variant(args.get("value", Variant()));
+				bool valid = false;
+				node->set(prop, val, &valid);
+				if (!valid) {
+					resp["error"] = "Failed to set property '" + prop + "' on " + node_path;
+				} else {
+					resp["status"] = "property_set";
+					resp["node_path"] = node_path;
+					resp["property"] = prop;
+				}
+			}
+		}
+	} else if (action == "call_method") {
+		SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());
+		String node_path = args.get("node_path", "");
+		String method = args.get("method", "");
+		if (!st || !st->get_root()) {
+			resp["error"] = "No active SceneTree root found";
+		} else if (node_path.is_empty() || method.is_empty()) {
+			resp["error"] = "Missing node_path or method";
+		} else {
+			Node *node = st->get_root()->get_node_or_null(node_path);
+			if (!node) {
+				resp["error"] = "Node not found: " + node_path;
+			} else if (!node->has_method(method)) {
+				resp["error"] = "Method not found: " + method;
+			} else {
+				Array margs = args.get("method_args", Array());
+				Variant ret = node->callv(method, margs);
+				resp["status"] = "method_called";
+				resp["result"] = ret.stringify();
+			}
+		}
+	} else if (action == "get_perf_metrics") {
+		resp["fps"] = Engine::get_singleton()->get_frames_per_second();
+		if (Performance::get_singleton()) {
+			resp["time_process"] = Performance::get_singleton()->get_monitor(Performance::TIME_PROCESS);
+			resp["time_physics_process"] = Performance::get_singleton()->get_monitor(Performance::TIME_PHYSICS_PROCESS);
+			resp["draw_calls"] = Performance::get_singleton()->get_monitor(Performance::RENDER_TOTAL_DRAW_CALLS_IN_FRAME);
+			resp["memory_static_bytes"] = Performance::get_singleton()->get_monitor(Performance::MEMORY_STATIC);
+		}
+		bool xr_active = false;
+		String xr_interface_name;
+		if (XRServer::get_singleton()) {
+			Ref<XRInterface> iface = XRServer::get_singleton()->get_primary_interface();
+			if (iface.is_valid()) {
+				xr_active = iface->is_initialized();
+				xr_interface_name = iface->get_name();
+			}
+		}
+		resp["xr_active"] = xr_active;
+		resp["xr_interface"] = xr_interface_name;
+#ifdef MODULE_EASY_MULTIPLAYER_ENABLED
+		if (EasyMultiplayer::get_singleton()) {
+			resp["multiplayer_online"] = EasyMultiplayer::get_singleton()->is_online();
+			resp["multiplayer_peers"] = EasyMultiplayer::get_singleton()->get_peer_count();
+			resp["multiplayer_room_code"] = EasyMultiplayer::get_singleton()->get_room_code();
+		}
+#endif
 	} else if (action == "quit") {
 		SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());
 		if (st) {
