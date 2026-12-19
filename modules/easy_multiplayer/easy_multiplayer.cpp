@@ -157,7 +157,7 @@ void EasyMultiplayer::_sync_discord_party() {
 		return;
 	}
 	DiscordRPC *rpc = DiscordRPC::get_singleton();
-	if (!rpc || !rpc->is_connected()) {
+	if (!rpc || !rpc->is_discord_connected()) {
 		return;
 	}
 	if (online) {

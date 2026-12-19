@@ -519,7 +519,7 @@ void CyberSuiteDock::refresh_status(double p_delta) {
 #ifdef MODULE_DISCORD_RPC_ENABLED
 	DiscordRPC *rpc = DiscordRPC::get_singleton();
 	if (rpc && discord_status_label) {
-		discord_status_label->set_text(rpc->is_connected() ? "Discord IPC: Connected" : "Discord IPC: Disconnected");
+		discord_status_label->set_text(rpc->is_discord_connected() ? "Discord IPC: Connected" : "Discord IPC: Disconnected");
 	}
 #endif
 

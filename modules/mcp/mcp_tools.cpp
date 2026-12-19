@@ -1276,7 +1276,7 @@ MCPTools::ToolResult MCPTools::tool_editor_action(const Dictionary &p_args) {
 #endif
 #ifdef MODULE_DISCORD_RPC_ENABLED
 		if (DiscordRPC::get_singleton()) {
-			status["discord_connected"] = DiscordRPC::get_singleton()->is_connected();
+			status["discord_connected"] = DiscordRPC::get_singleton()->is_discord_connected();
 		}
 #endif
 #ifdef MODULE_EASY_MULTIPLAYER_ENABLED

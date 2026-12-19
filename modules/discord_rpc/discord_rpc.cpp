@@ -74,7 +74,7 @@ void DiscordRPC::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("shutdown"), &DiscordRPC::shutdown);
 	ClassDB::bind_method(D_METHOD("poll"), &DiscordRPC::poll);
 
-	ClassDB::bind_method(D_METHOD("is_connected"), &DiscordRPC::is_connected);
+	ClassDB::bind_method(D_METHOD("is_discord_connected"), &DiscordRPC::is_discord_connected);
 	ClassDB::bind_method(D_METHOD("get_application_id"), &DiscordRPC::get_application_id);
 	ClassDB::bind_method(D_METHOD("get_current_user"), &DiscordRPC::get_current_user);
 
@@ -545,7 +545,7 @@ Error DiscordRPC::clear_presence() {
 
 Dictionary DiscordRPC::get_presence_snapshot() const {
 	Dictionary snap = _build_activity_dict();
-	snap["connected"] = is_connected();
+	snap["connected"] = is_discord_connected();
 	snap["application_id"] = application_id;
 	return snap;
 }

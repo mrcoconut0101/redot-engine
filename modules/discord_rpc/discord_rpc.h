@@ -100,7 +100,7 @@ public:
 	void shutdown();
 	void poll();
 
-	bool is_connected() const { return ready && ipc_open; }
+	bool is_discord_connected() const { return ready && ipc_open; }
 	String get_application_id() const { return application_id; }
 	Dictionary get_current_user() const { return current_user; }
 

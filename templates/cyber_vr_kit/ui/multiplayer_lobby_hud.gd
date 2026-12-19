@@ -105,7 +105,7 @@ func _on_leave_pressed() -> void:
 
 func _on_session_started(is_host: bool, room_code: String) -> void:
 	status_label.text = "%s | Room: %s" % ["HOSTING" if is_host else "CONNECTED", room_code]
-	if Engine.has_singleton("DiscordRPC") and DiscordRPC.is_connected():
+	if Engine.has_singleton("DiscordRPC") and DiscordRPC.is_discord_connected():
 		DiscordRPC.details = "Cyber Arena Parkour"
 		DiscordRPC.state = "Room %s" % room_code
 		DiscordRPC.update_presence()

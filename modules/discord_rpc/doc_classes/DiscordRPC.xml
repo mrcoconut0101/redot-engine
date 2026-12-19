@@ -40,7 +40,7 @@
 				Connects to the local Discord IPC endpoint and sends a handshake. Falls back to the [code]discord_rpc/application_id[/code] project setting if empty.
 			</description>
 		</method>
-		<method name="is_connected" qualifiers="const">
+		<method name="is_discord_connected" qualifiers="const">
 			<return type="bool" />
 			<description>
 				Returns [code]true[/code] after the Discord client completes the IPC handshake.
